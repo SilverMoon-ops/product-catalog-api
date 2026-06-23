@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Catalog · 200k products</title>
+<style>
+  :root{
+    --bg:#0e1116;
+    --surface:#161b22;
+    --surface-2:#1c222b;
+    --border:#262d38;
+    --text:#e6e8eb;
+    --muted:#8b949e;
+    --accent:#3fb950;
+    --accent-dim:#2ea043;
+    --warn:#d29922;
+    --mono: "JetBrains Mono", "SF Mono", "Roboto Mono", ui-monospace, Menlo, Consolas, monospace;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    min-height:100vh;
+  }
+  a{color:inherit;}
+
+  .shell{
+    max-width:920px;
+    margin:0 auto;
+    padding:32px 20px 80px;
+  }
+
+  header.top{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:16px;
+    margin-bottom:6px;
+    flex-wrap:wrap;
+  }
+  .brand{
+    font-size:15px;
+    letter-spacing:0.02em;
+    font-weight:600;
+  }
+  .brand .dot{ color:var(--accent); }
+  .count{
+    font-family:var(--mono);
+    font-size:12px;
+    color:var(--muted);
+  }
+  .count strong{ color:var(--text); font-weight:600; }
+
+  .sub{
+    color:var(--muted);
+    font-size:13px;
+    margin:0 0 24px;
+  }
+
+  .filters{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:20px;
+  }
+  .pill{
+    appearance:none;
+    border:1px solid var(--border);
+    background:var(--surface);
+    color:var(--muted);
+    font-family:var(--sans);
+    font-size:13px;
+    padding:7px 14px;
+    border-radius:99px;
+    cursor:pointer;
+    transition:border-color .15s ease, color .15s ease, background .15s ease;
+  }
+  .pill:hover{ border-color:#3a4453; color:var(--text); }
+  .pill.active{
+    background:rgba(63,185,80,0.12);
+    border-color:var(--accent-dim);
+    color:var(--accent);
+  }
+
+  .statusbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--muted);
+    border:1px solid var(--border);
+    background:var(--surface);
+    border-radius:8px;
+    padding:9px 14px;
+    margin-bottom:18px;
+  }
+  .statusbar .latency{ display:flex; align-items:center; gap:7px; }
+  .latency-led{
+    width:6px; height:6px; border-radius:50%;
+    background:var(--accent);
+    box-shadow:0 0 6px var(--accent);
+  }
+  .latency-value{ color:var(--text); font-weight:600; }
+  .latency-value.warn{ color:var(--warn); }
+
+  table{
+    width:100%;
+    border-collapse:collapse;
+    font-size:13.5px;
+  }
+  thead th{
+    text-align:left;
+    font-family:var(--mono);
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    color:var(--muted);
+    font-weight:500;
+    padding:0 12px 8px;
+    border-bottom:1px solid var(--border);
+  }
+  thead th.num{ text-align:right; }
+  tbody td{
+    padding:11px 12px;
+    border-bottom:1px solid var(--border);
+    vertical-align:top;
+  }
+  tbody tr.row-in{
+    animation:fadeIn .35s ease both;
+  }
+  @keyframes fadeIn{
+    from{ opacity:0; transform:translateY(2px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  td.name{ color:var(--text); }
+  td.id{
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:#576070;
+  }
+  .cat-tag{
+    display:inline-block;
+    font-family:var(--mono);
+    font-size:11px;
+    color:var(--muted);
+    border:1px solid var(--border);
+    background:var(--surface-2);
+    padding:2px 8px;
+    border-radius:5px;
+  }
+  td.price{
+    text-align:right;
+    font-family:var(--mono);
+    color:var(--text);
+  }
+  td.time{
+    font-family:var(--mono);
+    font-size:11.5px;
+    color:var(--muted);
+    text-align:right;
+    white-space:nowrap;
+  }
+
+  .footer-actions{
+    display:flex;
+    justify-content:center;
+    margin-top:22px;
+  }
+  button.loadmore{
+    appearance:none;
+    background:var(--surface);
+    border:1px solid var(--border);
+    color:var(--text);
+    font-family:var(--sans);
+    font-size:13px;
+    font-weight:500;
+    padding:10px 22px;
+    border-radius:8px;
+    cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  button.loadmore:hover{ border-color:var(--accent-dim); background:var(--surface-2); }
+  button.loadmore:disabled{ opacity:0.5; cursor:default; }
+
+  .end-msg{
+    text-align:center;
+    color:var(--muted);
+    font-size:12.5px;
+    font-family:var(--mono);
+    margin-top:22px;
+  }
+
+  .empty, .error{
+    text-align:center;
+    padding:60px 20px;
+    color:var(--muted);
+    font-size:13.5px;
+  }
+  .error{ color:var(--warn); }
+
+  .skeleton-row td{
+    padding:11px 12px;
+    border-bottom:1px solid var(--border);
+  }
+  .skel{
+    height:12px;
+    border-radius:4px;
+    background:linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%);
+    background-size:200% 100%;
+    animation:shimmer 1.3s linear infinite;
+  }
+  @keyframes shimmer{
+    0%{ background-position:200% 0; }
+    100%{ background-position:-200% 0; }
+  }
+
+  @media (max-width: 620px){
+    thead th:nth-child(4), tbody td:nth-child(4){ display:none; } /* hide updated time on mobile */
+    .shell{ padding:24px 14px 60px; }
+  }
+</style>
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div class="brand">catalog<span class="dot">.</span>browse</div>
+      <div class="count" id="countLabel">loading…</div>
+    </header>
+    <p class="sub">200,000 products, newest first — paginated with a keyset cursor, not offset/skip, so the page stays correct while items are added or updated underneath you.</p>
+
+    <div class="filters" id="filters"></div>
+
+    <div class="statusbar">
+      <div>cursor: <span id="cursorLabel" style="color:var(--text)">start</span></div>
+      <div class="latency">
+        <span class="latency-led" id="led"></span>
+        last fetch: <span class="latency-value" id="latency">—</span>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Category</th>
+          <th class="num">Price</th>
+          <th>Created</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+
+    <div class="footer-actions" id="footerActions">
+      <button class="loadmore" id="loadMoreBtn">Load more</button>
+    </div>
+    <div id="endMsg" class="end-msg" style="display:none;">— end of catalog —</div>
+  </div>
+
+<script>
+(function(){
+  const API_BASE = '/api/products';
+  const PAGE_SIZE = 25;
+  const CATEGORIES = ['All', 'Electronics', 'Clothing', 'Books', 'Home & Kitchen', 'Sports', 'Beauty'];
+
+  const rowsEl = document.getElementById('rows');
+  const loadMoreBtn = document.getElementById('loadMoreBtn');
+  const footerActions = document.getElementById('footerActions');
+  const endMsg = document.getElementById('endMsg');
+  const filtersEl = document.getElementById('filters');
+  const countLabel = document.getElementById('countLabel');
+  const cursorLabel = document.getElementById('cursorLabel');
+  const latencyEl = document.getElementById('latency');
+  const ledEl = document.getElementById('led');
+
+  let state = {
+    category: null,
+    cursor: null,
+    loading: false,
+    totalLoaded: 0,
+    finished: false
+  };
+
+  function renderFilters(){
+    filtersEl.innerHTML = '';
+    CATEGORIES.forEach(function(cat){
+      const btn = document.createElement('button');
+      btn.className = 'pill' + ((cat === 'All' && !state.category) || cat === state.category ? ' active' : '');
+      btn.textContent = cat;
+      btn.addEventListener('click', function(){
+        state.category = cat === 'All' ? null : cat;
+        resetAndLoad();
+      });
+      filtersEl.appendChild(btn);
+    });
+  }
+
+  function skeletonRows(n){
+    rowsEl.innerHTML = '';
+    for(let i=0;i<n;i++){
+      const tr = document.createElement('tr');
+      tr.className = 'skeleton-row';
+      tr.innerHTML = '<td><div class="skel" style="width:'+ (60 + Math.random()*25) +'%"></div></td>' +
+                      '<td><div class="skel" style="width:70px"></div></td>' +
+                      '<td><div class="skel" style="width:50px;margin-left:auto"></div></td>' +
+                      '<td><div class="skel" style="width:90px;margin-left:auto"></div></td>';
+      rowsEl.appendChild(tr);
+    }
+  }
+
+  function fmtPrice(p){
+    return '$' + Number(p).toFixed(2);
+  }
+
+  function fmtTime(t){
+    const d = new Date(t);
+    return d.toLocaleDateString(undefined, { month:'short', day:'numeric' }) + ' ' +
+           d.toLocaleTimeString(undefined, { hour:'2-digit', minute:'2-digit' });
+  }
+
+  function renderRows(items, append){
+    if(!append) rowsEl.innerHTML = '';
+    items.forEach(function(p){
+      const tr = document.createElement('tr');
+      tr.className = 'row-in';
+      tr.innerHTML =
+        '<td class="name">' + escapeHtml(p.name) + '<div class="id">' + p._id + '</div></td>' +
+        '<td><span class="cat-tag">' + escapeHtml(p.category) + '</span></td>' +
+        '<td class="price">' + fmtPrice(p.price) + '</td>' +
+        '<td class="time">' + fmtTime(p.created_at) + '</td>';
+      rowsEl.appendChild(tr);
+    });
+  }
+
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function setLatency(ms){
+    latencyEl.textContent = ms + 'ms';
+    latencyEl.className = 'latency-value' + (ms > 250 ? ' warn' : '');
+    ledEl.style.background = ms > 250 ? 'var(--warn)' : 'var(--accent)';
+    ledEl.style.boxShadow = '0 0 6px ' + (ms > 250 ? 'var(--warn)' : 'var(--accent)');
+  }
+
+  async function fetchPage(){
+    if(state.loading || state.finished) return;
+    state.loading = true;
+    loadMoreBtn.disabled = true;
+    loadMoreBtn.textContent = 'Loading…';
+
+    const params = new URLSearchParams();
+    params.set('limit', PAGE_SIZE);
+    if(state.category) params.set('category', state.category);
+    if(state.cursor) params.set('cursor', state.cursor);
+
+    const startedAt = performance.now();
+    try{
+      const res = await fetch(API_BASE + '?' + params.toString());
+      const elapsed = Math.round(performance.now() - startedAt);
+      if(!res.ok) throw new Error('Request failed (' + res.status + ')');
+      const data = await res.json();
+
+      setLatency(elapsed);
+
+      if(state.totalLoaded === 0 && data.data.length === 0){
+        rowsEl.innerHTML = '';
+        showEmpty();
+      } else {
+        renderRows(data.data, state.totalLoaded > 0);
+      }
+
+      state.totalLoaded += data.data.length;
+      state.cursor = data.next_cursor;
+      state.finished = !data.next_cursor;
+
+      countLabel.innerHTML = '<strong>' + state.totalLoaded + '</strong> loaded';
+      cursorLabel.textContent = state.cursor ? state.cursor.slice(0, 18) + '…' : 'end';
+
+      footerActions.style.display = state.finished ? 'none' : 'flex';
+      endMsg.style.display = state.finished && state.totalLoaded > 0 ? 'block' : 'none';
+
+    } catch(err){
+      showError(err.message);
+    } finally {
+      state.loading = false;
+      loadMoreBtn.disabled = false;
+      loadMoreBtn.textContent = 'Load more';
+    }
+  }
+
+  function showEmpty(){
+    rowsEl.innerHTML = '';
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td colspan="4"><div class="empty">No products in this category yet.</div></td>';
+    rowsEl.appendChild(tr);
+    footerActions.style.display = 'none';
+  }
+
+  function showError(msg){
+    const tr = document.createElement('tr');
+    tr.innerHTML = '<td colspan="4"><div class="error">Couldn\'t load products — ' + escapeHtml(msg) + '</div></td>';
+    rowsEl.appendChild(tr);
+  }
+
+  function resetAndLoad(){
+    state.cursor = null;
+    state.totalLoaded = 0;
+    state.finished = false;
+    footerActions.style.display = 'flex';
+    endMsg.style.display = 'none';
+    renderFilters();
+    skeletonRows(8);
+    fetchPage();
+  }
+
+  loadMoreBtn.addEventListener('click', fetchPage);
+
+  renderFilters();
+  skeletonRows(8);
+  fetchPage();
+})();
+</script>
+</body>
+</html>
